@@ -188,7 +188,7 @@ impl BitDynamic {
         assert!(rhs < MAX_SHIFT_BITS, "shift amount out of bounds");
 
         let shift_limbs = (rhs / 64) as usize;
-        let shift_bits = (rhs % 63) as u32;
+        let shift_bits = (rhs % 64) as u32;
         let comp_shift_bits = 64 - shift_bits;
         let mask = Self::bit_mask(self.len);
 
@@ -1495,6 +1495,35 @@ mod tests_bitdynamic {
         let input = BitDynamic::new(64, 0x0000000000000000); // 0 in 64 bits
         let result: BitDynamic = input.sign_extend_dyn(64);
         assert_eq!(result.unsigned(), 0x0000000000000000); // Should remain unchanged
+    }
+
+    #[test]
+    fn test_shl() {
+        const SIZE: i128 = 100;
+        const VAL: u128 = 0xF_0123_4567_89AB_CDEF_0123_4567;
+
+        let mut v = BitDynamic::zeros(SIZE);
+        v.bits[0] = VAL as u64;
+        v.bits[1] = (VAL >> 64) as u64;
+
+        for i in 0..(SIZE as u128) {
+            let expected = (VAL << i) & ((1 << SIZE) - 1);
+            assert_eq!(v.shl(i).unsigned() as u128, expected);
+        }
+    }
+
+    #[test]
+    fn test_shr() {
+        const SIZE: i128 = 100;
+        const VAL: u128 = 0xF_0123_4567_89AB_CDEF_0123_4567;
+
+        let mut v = BitDynamic::zeros(SIZE);
+        v.bits[0] = VAL as u64;
+        v.bits[1] = (VAL >> 64) as u64;
+
+        for i in 0..(SIZE as u128) {
+            assert_eq!(v.shr(i).unsigned() as u128, VAL >> i);
+        }
     }
 
     #[test]
